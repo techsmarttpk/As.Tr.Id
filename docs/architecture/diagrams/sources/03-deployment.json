@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "As.Tr.Id - Runtime Deployment (as documented)",
+    "output": ".archify/architecture-deployment-20261015-101658/deployment.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/techsmarttpk/As.Tr.Id.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "792dbb2f0cd2eeffe3ac50b10524ed87472c4a7b"
+    }
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Analyst browser",
+      "sublabel": "Streamlit web client",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 72,
+          "end_line": 84,
+          "label": "Running locally"
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "type": "backend",
+      "label": "Streamlit server",
+      "sublabel": "streamlit run",
+      "pos": [
+        340,
+        40
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "single process",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 81,
+          "label": "run command"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 422,
+          "end_line": 423,
+          "label": "entry guard"
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "type": "database",
+      "label": "Model file",
+      "sublabel": "hard-coded path, L12",
+      "pos": [
+        340,
+        200
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "tag": "5.4 MB pickle",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 12,
+          "label": "MODEL_PATH (Windows)"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 64,
+          "end_line": 65,
+          "label": "open(rb)"
+        }
+      ]
+    },
+    {
+      "id": "ollama",
+      "type": "backend",
+      "label": "Ollama daemon",
+      "sublabel": ":11434, llama3.2",
+      "pos": [
+        660,
+        40
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "optional",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 13,
+          "label": "OLLAMA_MODEL"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 43,
+          "end_line": 55,
+          "label": "HTTP client + error path"
+        },
+        {
+          "path": "README.md",
+          "line": 84,
+          "label": "works without Ollama"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Single developer workstation (README: Running locally)",
+      "wraps": [
+        "browser",
+        "server",
+        "file",
+        "ollama"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-to-server",
+      "from": "browser",
+      "to": "server",
+      "label": "UI session",
+      "variant": "emphasis"
+    },
+    {
+      "id": "server-to-file",
+      "from": "server",
+      "to": "file",
+      "label": "open(MODEL_PATH)",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "server-to-ollama",
+      "from": "server",
+      "to": "ollama",
+      "label": "HTTP POST",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Absent from the repo",
+      "items": [
+        "No Dockerfile, Compose, CI workflow or IaC",
+        "No requirements file or lockfile",
+        "No tests; git ls-files lists three files"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Config is code",
+      "items": [
+        "MODEL_PATH and OLLAMA_MODEL are constants",
+        "No environment variables are read",
+        "Streamlit port is not set (UNKNOWN: default applies)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Process model",
+      "items": [
+        "One Python process holds all state",
+        "Ollama is a separate optional daemon",
+        "Report step degrades to [LLM ERROR] text"
+      ]
+    }
+  ]
+}

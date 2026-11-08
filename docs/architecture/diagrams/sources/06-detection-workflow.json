@@ -1,0 +1,253 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "As.Tr.Id - Per-Event Detection Logic",
+    "output": ".archify/workflow-detection-20261015-101658/detection.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/techsmarttpk/As.Tr.Id.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "792dbb2f0cd2eeffe3ac50b10524ed87472c4a7b"
+    }
+  },
+  "lanes": [
+    {
+      "id": "stage1",
+      "label": "Stage 1: select + anomaly check"
+    },
+    {
+      "id": "stage2",
+      "label": "Stage 2: classify + grade"
+    },
+    {
+      "id": "state",
+      "label": "Event log + UI state"
+    }
+  ],
+  "mainPath": [
+    "rowsel",
+    "isop",
+    "gate",
+    "rfp",
+    "sev",
+    "events",
+    "render"
+  ],
+  "nodes": [
+    {
+      "id": "rowsel",
+      "lane": "stage1",
+      "col": 0,
+      "type": "backend",
+      "label": "Pick features",
+      "sublabel": "X_trans[i-1]",
+      "tag": "off-by-one",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 198,
+          "end_line": 201,
+          "label": "loop + x_row"
+        }
+      ]
+    },
+    {
+      "id": "isop",
+      "lane": "stage1",
+      "col": 1,
+      "type": "backend",
+      "label": "Isolation Forest",
+      "sublabel": "predict + score",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 202,
+          "end_line": 203,
+          "label": "predict, decision_function"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "lane": "stage1",
+      "col": 2,
+      "type": "security",
+      "label": "Anomaly?",
+      "sublabel": "prediction == -1",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 205,
+          "end_line": 208,
+          "label": "gate"
+        }
+      ]
+    },
+    {
+      "id": "rfp",
+      "lane": "stage2",
+      "col": 3,
+      "type": "backend",
+      "label": "Random Forest",
+      "sublabel": "attack label",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 208,
+          "end_line": 211,
+          "label": "rf.predict"
+        }
+      ]
+    },
+    {
+      "id": "sev",
+      "lane": "stage2",
+      "col": 4,
+      "type": "backend",
+      "label": "Grade + count",
+      "sublabel": "severity, src IP",
+      "tag": "default Medium",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 213,
+          "end_line": 219,
+          "label": "severity, IP counters"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 16,
+          "end_line": 31,
+          "label": "ATTACK_SEVERITY"
+        }
+      ]
+    },
+    {
+      "id": "benign",
+      "lane": "state",
+      "col": 3,
+      "type": "backend",
+      "label": "BENIGN",
+      "sublabel": "label default",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 206,
+          "label": "label = BENIGN"
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "lane": "state",
+      "col": 4,
+      "type": "database",
+      "label": "Event log",
+      "sublabel": "last 40 + cumulative",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 221,
+          "end_line": 236,
+          "label": "recent_events, cumulative"
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "lane": "state",
+      "col": 5,
+      "type": "frontend",
+      "label": "Throttled redraw",
+      "sublabel": "every N rows + sleep",
+      "width": 150,
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 239,
+          "end_line": 303,
+          "label": "throttle, redraw, sleep"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "row-to-iso",
+      "from": "rowsel",
+      "to": "isop",
+      "variant": "emphasis"
+    },
+    {
+      "id": "iso-to-gate",
+      "from": "isop",
+      "to": "gate"
+    },
+    {
+      "id": "gate-yes",
+      "from": "gate",
+      "to": "rfp",
+      "label": "yes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gate-no",
+      "from": "gate",
+      "to": "benign",
+      "label": "no",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "rf-to-sev",
+      "from": "rfp",
+      "to": "sev",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sev-to-events",
+      "from": "sev",
+      "to": "events",
+      "variant": "emphasis"
+    },
+    {
+      "id": "benign-to-events",
+      "from": "benign",
+      "to": "events",
+      "variant": "dashed"
+    },
+    {
+      "id": "events-to-render",
+      "from": "events",
+      "to": "render",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Per-row cost",
+      "items": [
+        "Each row calls iso.predict and iso.decision_function separately",
+        "rf.predict runs only when stage 1 says anomaly"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Silent fallbacks",
+      "items": [
+        "Unknown labels grade as Medium via dict.get",
+        "Missing IP columns count as Unknown"
+      ]
+    }
+  ]
+}

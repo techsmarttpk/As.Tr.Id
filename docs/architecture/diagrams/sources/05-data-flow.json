@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "As.Tr.Id - Data Flow",
+    "output": ".archify/dataflow-records-20261015-101658/records.html",
+    "viewBox": [
+      1080,
+      520
+    ],
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/techsmarttpk/As.Tr.Id.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "792dbb2f0cd2eeffe3ac50b10524ed87472c4a7b"
+    }
+  },
+  "stages": [
+    {
+      "label": "Input"
+    },
+    {
+      "label": "Prepare"
+    },
+    {
+      "label": "Score"
+    },
+    {
+      "label": "Aggregate"
+    },
+    {
+      "label": "Consume"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "csv",
+      "type": "external",
+      "label": "CICIDS CSV",
+      "sublabel": "uploaded, in memory",
+      "stage": 0,
+      "row": 0,
+      "tag": "79 cols + Label",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 359,
+          "end_line": 376,
+          "label": "upload, read_csv, row cap"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    },
+    {
+      "id": "pkl",
+      "type": "database",
+      "label": "Model bundle",
+      "sublabel": "pickle, read-only",
+      "stage": 1,
+      "row": 1,
+      "tag": "no writes",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 62,
+          "end_line": 66,
+          "label": "load_artifacts()"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    },
+    {
+      "id": "prep",
+      "type": "backend",
+      "label": "Prepare features",
+      "sublabel": "clean + transform",
+      "stage": 1,
+      "row": 0,
+      "tag": "93-dim output",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 69,
+          "end_line": 84,
+          "label": "preprocess_df()"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    },
+    {
+      "id": "iso",
+      "type": "backend",
+      "label": "Isolation Forest",
+      "sublabel": "flag + IF score",
+      "stage": 2,
+      "row": 0,
+      "tag": "stage 1",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 201,
+          "end_line": 206,
+          "label": "x_row, predict, score"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    },
+    {
+      "id": "rf",
+      "type": "backend",
+      "label": "Random Forest",
+      "sublabel": "attack type",
+      "stage": 2,
+      "row": 1,
+      "tag": "stage 2",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 208,
+          "end_line": 211,
+          "label": "rf.predict"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    },
+    {
+      "id": "ctr",
+      "type": "backend",
+      "label": "Running counters",
+      "sublabel": "counts by type/IP",
+      "stage": 3,
+      "row": 0,
+      "tag": "in-memory dicts",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 172,
+          "end_line": 178,
+          "label": "state"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 211,
+          "end_line": 237,
+          "label": "updates"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    },
+    {
+      "id": "dash",
+      "type": "frontend",
+      "label": "Live dashboard",
+      "sublabel": "charts, KPIs, log",
+      "stage": 4,
+      "row": 0,
+      "tag": "redraw every N",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 239,
+          "end_line": 303,
+          "label": "throttled redraw"
+        }
+      ],
+      "width": 112,
+      "height": 68,
+      "yOffset": -7
+    },
+    {
+      "id": "report",
+      "type": "external",
+      "label": "Ollama report",
+      "sublabel": "LLM text reply",
+      "stage": 4,
+      "row": 1,
+      "tag": "no auth",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 390,
+          "end_line": 416,
+          "label": "prompt + st.info"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 38,
+          "end_line": 55,
+          "label": "ask_ollama()"
+        }
+      ],
+      "width": 112,
+      "height": 68
+    }
+  ],
+  "flows": [
+    {
+      "id": "csv-to-prep",
+      "from": "csv",
+      "to": "prep",
+      "label": "flow rows",
+      "classification": "includes Label",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pkl-to-prep",
+      "from": "pkl",
+      "to": "prep",
+      "label": "fitted params",
+      "classification": "fitted params",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelDx": 76,
+      "labelDy": -12
+    },
+    {
+      "id": "prep-to-iso",
+      "from": "prep",
+      "to": "iso",
+      "label": "93-dim row",
+      "classification": "i-1 offset",
+      "variant": "emphasis"
+    },
+    {
+      "id": "iso-to-rf",
+      "from": "iso",
+      "to": "rf",
+      "label": "anomaly",
+      "classification": "-1 only",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDx": 54,
+      "labelDy": 33
+    },
+    {
+      "id": "iso-to-ctr",
+      "from": "iso",
+      "to": "ctr",
+      "label": "flag + score",
+      "classification": "every row",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rf-to-ctr",
+      "from": "rf",
+      "to": "ctr",
+      "label": "attack label",
+      "classification": "anomalies",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "via": [
+        [
+          745,
+          276
+        ]
+      ]
+    },
+    {
+      "id": "ctr-to-dash",
+      "from": "ctr",
+      "to": "dash",
+      "label": "snapshot",
+      "classification": "every N rows",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ctr-to-report",
+      "from": "ctr",
+      "to": "report",
+      "label": "summary dict",
+      "classification": "end of run",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Persistence",
+      "items": [
+        "Nothing is written: CSV, counters and report live in memory",
+        "The only file read is the pickle bundle"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Label leakage",
+      "items": [
+        "Scaler fit on 78 numeric columns; encoder fit on the true Label column",
+        "Both models expect 93 inputs, 15 of them label one-hot"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Row offset",
+      "items": [
+        "Features come from X_trans[i-1] but IP and time from row i"
+      ]
+    }
+  ]
+}

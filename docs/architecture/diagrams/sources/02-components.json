@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "As.Tr.Id - Components Inside the Streamlit Process",
+    "output": ".archify/architecture-components-20261015-101658/components.html",
+    "quality_profile": "showcase",
+    "repository": {"url": "https://github.com/techsmarttpk/As.Tr.Id.git", "provider": "github", "link_mode": "web", "revision": "792dbb2f0cd2eeffe3ac50b10524ed87472c4a7b"}
+  },
+  "components": [
+    { "id": "user", "type": "external", "label": "Analyst", "sublabel": "browser", "pos": [40, 200], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 336, "end_line": 384, "label": "sidebar, upload, button" }] },
+    { "id": "ui", "type": "frontend", "label": "main()", "sublabel": "page, sidebar, upload", "pos": [280, 200], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 325, "end_line": 384, "label": "main() controls" }] },
+    { "id": "art", "type": "backend", "label": "load_artifacts()", "sublabel": "@st.cache_resource", "pos": [280, 60], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 62, "end_line": 66, "label": "cached pickle load" }] },
+    { "id": "pkl", "type": "database", "label": "Model bundle", "sublabel": ".pkl, 8-key dict", "pos": [40, 60], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 12, "label": "MODEL_PATH" }, { "path": "streamlit_app.py", "line": 64, "end_line": 65, "label": "open + pickle.load" }] },
+    { "id": "pre", "type": "backend", "label": "preprocess_df()", "sublabel": "fill, clean, transform", "pos": [530, 60], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 69, "end_line": 84, "label": "preprocess_df()" }] },
+    { "id": "sim", "type": "backend", "label": "stream_simulation()", "sublabel": "per-row scoring loop", "pos": [520, 200], "size": [160, 60], "sources": [{ "path": "streamlit_app.py", "line": 156, "end_line": 178, "label": "setup + counters" }, { "path": "streamlit_app.py", "line": 198, "end_line": 237, "label": "per-event loop" }] },
+    { "id": "iso", "type": "backend", "label": "Isolation Forest", "sublabel": "stage 1, 200 trees", "pos": [760, 200], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 167, "label": "iso from bundle" }, { "path": "streamlit_app.py", "line": 202, "end_line": 203, "label": "predict + score" }] },
+    { "id": "rf", "type": "backend", "label": "Random Forest", "sublabel": "stage 2, 300 trees", "pos": [1000, 200], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 168, "label": "rf from bundle" }, { "path": "streamlit_app.py", "line": 208, "end_line": 214, "label": "classify + severity" }] },
+    { "id": "dash", "type": "frontend", "label": "Dashboard", "sublabel": "charts, KPIs, radar", "pos": [530, 340], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 180, "end_line": 193, "label": "placeholders" }, { "path": "streamlit_app.py", "line": 246, "end_line": 301, "label": "redraw" }] },
+    { "id": "llm", "type": "backend", "label": "ask_ollama()", "sublabel": "requests.post, 120s", "pos": [280, 340], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 38, "end_line": 55, "label": "ask_ollama()" }, { "path": "streamlit_app.py", "line": 413, "end_line": 416, "label": "call + st.info" }] },
+    { "id": "ollama", "type": "external", "label": "Ollama", "sublabel": "Llama 3.2 :11434", "pos": [280, 480], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 43, "end_line": 49, "label": "POST payload" }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Streamlit process (streamlit_app.py)", "wraps": ["art", "ui", "sim", "pre", "iso", "rf", "llm", "dash"] },
+    { "kind": "security-group", "label": "unpickled sklearn models", "wraps": ["iso", "rf"], "pad": 12 }
+  ],
+  "connections": [
+    { "id": "user-to-ui", "from": "user", "to": "ui", "label": "browser", "variant": "emphasis" },
+    { "id": "ui-to-art", "from": "ui", "to": "art", "label": "load (cached)", "fromSide": "top", "toSide": "bottom" },
+    { "id": "art-to-pkl", "from": "art", "to": "pkl", "label": "pickle.load", "variant": "security" },
+    { "id": "ui-to-sim", "from": "ui", "to": "sim", "label": "Start scan", "variant": "emphasis" },
+    { "id": "sim-to-pre", "from": "sim", "to": "pre", "label": "transform", "fromSide": "top", "toSide": "bottom" },
+    { "id": "sim-to-iso", "from": "sim", "to": "iso", "label": "per row", "variant": "emphasis" },
+    { "id": "iso-to-rf", "from": "iso", "to": "rf", "label": "if anomaly" },
+    { "id": "sim-to-dash", "from": "sim", "to": "dash", "label": "every N rows", "variant": "dashed", "fromSide": "bottom", "toSide": "top" },
+    { "id": "ui-to-llm", "from": "ui", "to": "llm", "label": "summary prompt", "fromSide": "bottom", "toSide": "top" },
+    { "id": "llm-to-ollama", "from": "llm", "to": "ollama", "label": "POST", "variant": "security", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Control flow", "items": ["main() owns UI state and calls the loop directly", "stream_simulation() calls IF then, on -1, RF", "The summary dict is returned after the loop ends"] },
+    { "dot": "amber", "title": "State ownership", "items": ["Counters are local variables inside stream_simulation()", "No st.session_state, so reruns drop results", "Only the model bundle is cached"] },
+    { "dot": "rose", "title": "Known defects", "items": ["L201 pairs row i metadata with row i-1 features", "Models were fitted with the true label one-hot as input"] }
+  ]
+}

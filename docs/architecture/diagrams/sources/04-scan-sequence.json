@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "As.Tr.Id - Scan Request Sequence",
+    "output": ".archify/sequence-scan-20261015-101658/scan.html",
+    "viewBox": [
+      1080,
+      696
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/techsmarttpk/As.Tr.Id.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "792dbb2f0cd2eeffe3ac50b10524ed87472c4a7b"
+    }
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Analyst",
+      "sublabel": "browser",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 359,
+          "end_line": 384,
+          "label": "upload + start button"
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "main()",
+      "sublabel": "Streamlit page",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 325,
+          "end_line": 419,
+          "label": "main()"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Model file",
+      "sublabel": ".pkl bundle",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 62,
+          "end_line": 66,
+          "label": "load_artifacts()"
+        }
+      ]
+    },
+    {
+      "id": "sim",
+      "type": "backend",
+      "label": "Scan loop",
+      "sublabel": "stream_simulation()",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 156,
+          "end_line": 318,
+          "label": "stream_simulation()"
+        }
+      ]
+    },
+    {
+      "id": "sk",
+      "type": "backend",
+      "label": "sklearn",
+      "sublabel": "pre + IF + RF",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 167,
+          "end_line": 170,
+          "label": "bundle objects"
+        },
+        {
+          "path": "streamlit_app.py",
+          "line": 201,
+          "end_line": 210,
+          "label": "predict calls"
+        }
+      ]
+    },
+    {
+      "id": "dash",
+      "type": "frontend",
+      "label": "Dashboard",
+      "sublabel": "placeholders",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 246,
+          "end_line": 301,
+          "label": "redraw"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "Ollama",
+      "sublabel": "Llama 3.2",
+      "sources": [
+        {
+          "path": "streamlit_app.py",
+          "line": 38,
+          "end_line": 55,
+          "label": "ask_ollama()"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 266,
+      "label": "Startup + upload"
+    },
+    {
+      "from": 270,
+      "to": 490,
+      "label": "Scan loop (per row)"
+    },
+    {
+      "from": 494,
+      "to": 594,
+      "label": "AI report"
+    }
+  ],
+  "messages": [
+    {
+      "id": "load-bundle",
+      "from": "ui",
+      "to": "store",
+      "y": 160,
+      "label": "pickle.load (cached)",
+      "variant": "security"
+    },
+    {
+      "id": "bundle-dict",
+      "from": "store",
+      "to": "ui",
+      "y": 188,
+      "label": "bundle dict",
+      "variant": "return"
+    },
+    {
+      "id": "upload-csv",
+      "from": "user",
+      "to": "ui",
+      "y": 216,
+      "label": "upload CSV",
+      "variant": "default"
+    },
+    {
+      "id": "start-scan",
+      "from": "user",
+      "to": "ui",
+      "y": 244,
+      "label": "click Start radar scan",
+      "variant": "emphasis"
+    },
+    {
+      "id": "call-sim",
+      "from": "ui",
+      "to": "sim",
+      "y": 272,
+      "label": "stream_simulation(df, artifacts)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "transform",
+      "from": "sim",
+      "to": "sk",
+      "y": 300,
+      "label": "pre.transform(X) once",
+      "variant": "default"
+    },
+    {
+      "id": "x-trans",
+      "from": "sk",
+      "to": "sim",
+      "y": 328,
+      "label": "X_trans n x 93",
+      "variant": "return"
+    },
+    {
+      "id": "iso-call",
+      "from": "sim",
+      "to": "sk",
+      "y": 356,
+      "label": "iso.predict(X_trans[i-1])",
+      "variant": "emphasis"
+    },
+    {
+      "id": "iso-return",
+      "from": "sk",
+      "to": "sim",
+      "y": 384,
+      "label": "+1 normal / -1 anomaly",
+      "variant": "return"
+    },
+    {
+      "id": "rf-call",
+      "from": "sim",
+      "to": "sk",
+      "y": 412,
+      "label": "rf.predict if -1",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rf-return",
+      "from": "sk",
+      "to": "sim",
+      "y": 440,
+      "label": "attack label",
+      "variant": "return"
+    },
+    {
+      "id": "redraw",
+      "from": "sim",
+      "to": "dash",
+      "y": 468,
+      "label": "redraw every N rows",
+      "variant": "dashed"
+    },
+    {
+      "id": "summary",
+      "from": "sim",
+      "to": "ui",
+      "y": 496,
+      "label": "summary dict",
+      "variant": "return"
+    },
+    {
+      "id": "ollama-post",
+      "from": "ui",
+      "to": "llm",
+      "y": 524,
+      "label": "POST /api/generate (120 s)",
+      "variant": "security"
+    },
+    {
+      "id": "ollama-reply",
+      "from": "llm",
+      "to": "ui",
+      "y": 552,
+      "label": "text or [LLM ERROR]",
+      "variant": "return"
+    },
+    {
+      "id": "show-report",
+      "from": "ui",
+      "to": "user",
+      "y": 580,
+      "label": "st.info(report)",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "ui",
+      "from": 156,
+      "to": 584,
+      "type": "frontend"
+    },
+    {
+      "participant": "store",
+      "from": 155,
+      "to": 194,
+      "type": "database"
+    },
+    {
+      "participant": "sim",
+      "from": 267,
+      "to": 510,
+      "type": "backend"
+    },
+    {
+      "participant": "sk",
+      "from": 295,
+      "to": 454,
+      "type": "backend"
+    },
+    {
+      "participant": "dash",
+      "from": 463,
+      "to": 474,
+      "type": "frontend"
+    },
+    {
+      "participant": "llm",
+      "from": 519,
+      "to": 558,
+      "type": "external"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Synchronous path",
+      "items": [
+        "Everything runs inside one Streamlit script run",
+        "The UI blocks until the Ollama reply or 120 s timeout"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Reruns lose state",
+      "items": [
+        "No st.session_state: any widget change reruns main()",
+        "Results and report vanish; only the model bundle is cached"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Defect on the loop",
+      "items": [
+        "iso.predict uses X_trans[i-1] while metadata comes from row i"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "As.Tr.Id - System Context",
+    "output": ".archify/architecture-context-20261015-101658/context.html",
+    "quality_profile": "showcase",
+    "repository": {"url": "https://github.com/techsmarttpk/As.Tr.Id.git", "provider": "github", "link_mode": "web", "revision": "792dbb2f0cd2eeffe3ac50b10524ed87472c4a7b"}
+  },
+  "components": [
+    { "id": "analyst", "type": "external", "label": "SOC analyst", "sublabel": "browser session", "pos": [40, 200], "size": [140, 60], "sources": [{ "path": "streamlit_app.py", "line": 332, "end_line": 384, "label": "UI controls in main()" }] },
+    { "id": "csv", "type": "external", "label": "CICIDS2017 CSV", "sublabel": "flow rows, uploaded", "pos": [310, 40], "size": [150, 60], "sources": [{ "path": "streamlit_app.py", "line": 359, "end_line": 365, "label": "file_uploader + read_csv" }] },
+    { "id": "app", "type": "backend", "label": "As.Tr.Id app", "sublabel": "Streamlit, one process", "pos": [310, 200], "size": [150, 64], "sources": [{ "path": "streamlit_app.py", "line": 325, "end_line": 419, "label": "main()" }, { "path": "streamlit_app.py", "line": 422, "end_line": 423, "label": "entry guard" }] },
+    { "id": "pkl", "type": "database", "label": "Model bundle", "sublabel": "network_ids_models.pkl", "pos": [310, 360], "size": [150, 60], "sources": [{ "path": "streamlit_app.py", "line": 12, "label": "MODEL_PATH" }, { "path": "streamlit_app.py", "line": 62, "end_line": 66, "label": "load_artifacts()" }] },
+    { "id": "ollama", "type": "external", "label": "Ollama + Llama 3.2", "sublabel": "localhost:11434 HTTP", "pos": [640, 200], "size": [150, 64], "sources": [{ "path": "streamlit_app.py", "line": 38, "end_line": 55, "label": "ask_ollama()" }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Analyst workstation (localhost)", "wraps": ["app", "pkl", "ollama"] },
+    { "kind": "security-group", "label": "plain HTTP, no auth header", "wraps": ["ollama"], "pad": 12 }
+  ],
+  "connections": [
+    { "id": "analyst-to-app", "from": "analyst", "to": "app", "label": "browser UI", "variant": "emphasis" },
+    { "id": "csv-to-app", "from": "csv", "to": "app", "label": "upload .csv", "fromSide": "bottom", "toSide": "top" },
+    { "id": "app-to-pkl", "from": "app", "to": "pkl", "label": "pickle.load", "variant": "security", "fromSide": "bottom", "toSide": "top" },
+    { "id": "app-to-ollama", "from": "app", "to": "ollama", "label": "POST /api/generate", "variant": "security" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Implemented scope", "items": ["Replay of an uploaded CSV, not live capture", "Two-stage ML scoring in-process", "LLM text summary after the run ends"] },
+    { "dot": "rose", "title": "Trust boundaries", "items": ["pickle.load runs code if the .pkl is tampered with", "Ollama call is unauthenticated HTTP to localhost", "CSV content flows into the LLM prompt"] },
+    { "dot": "slate", "title": "Not in the code", "items": ["Packet capture, SIEM, SOAR, MISP: README roadmap only", "No database, user accounts or alert persistence"] }
+  ]
+}
